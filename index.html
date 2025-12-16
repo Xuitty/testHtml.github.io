@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR Code 掃描測試</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+      }
+      #reader {
+        width: 100%;
+        max-width: 500px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .controls {
+        margin-top: 20px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      button {
+        padding: 10px 20px;
+        cursor: pointer;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+      }
+      button:disabled {
+        background: #ccc;
+      }
+      #result {
+        margin-top: 20px;
+        padding: 10px;
+        background: #f8f9fa;
+        width: 100%;
+        max-width: 500px;
+        word-break: break-all;
+        border-left: 5px solid #007bff;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>QR Code 掃描測試</h2>
+
+    <div id="reader"></div>
+
+    <div id="result">掃描結果將顯示在此...</div>
+
+    <div class="controls">
+      <button id="start-btn">開啟相機</button>
+      <button id="stop-btn" disabled>停止相機</button>
+      <!-- <button id="switch-file-btn">切換至圖片上傳</button> -->
+      <input type="file" id="qr-input-file" accept="image/*" style="display: none" />
+    </div>
+
+    <script>
+      const html5QrCode = new Html5Qrcode("reader");
+      const resultDiv = document.getElementById("result");
+      const startBtn = document.getElementById("start-btn");
+      const stopBtn = document.getElementById("stop-btn");
+      const fileInput = document.getElementById("qr-input-file");
+      const switchFileBtn = document.getElementById("switch-file-btn");
+
+      // 成功掃描回呼
+      const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+        resultDiv.innerText = `掃描成功：${decodedText}`;
+        resultDiv.style.color = "green";
+      };
+
+      // 1. 相機掃描
+      startBtn.addEventListener("click", () => {
+        html5QrCode
+          .start(
+            { facingMode: "environment" }, // 優先使用後置鏡頭
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            qrCodeSuccessCallback
+          )
+          .then(() => {
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+          })
+          .catch((err) => {
+            alert("無法開啟相機: " + err);
+          });
+      });
+
+      // 停止相機
+      stopBtn.addEventListener("click", () => {
+        html5QrCode.stop().then(() => {
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+          resultDiv.innerText = "相機已關閉";
+        });
+      });
+
+      // 2. 檔案辨識 (切換按鈕觸發 input file)
+      switchFileBtn.addEventListener("click", () => {
+        fileInput.click();
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length === 0) return;
+        const imageFile = e.target.files[0];
+
+        // 如果相機正在運行，先停止它
+        if (html5QrCode.isScanning) {
+          html5QrCode.stop().then(() => {
+            scanFile(imageFile);
+          });
+        } else {
+          scanFile(imageFile);
+        }
+      });
+
+      function scanFile(file) {
+        html5QrCode
+          .scanFile(file, true)
+          .then(qrCodeSuccessCallback)
+          .catch((err) => {
+            resultDiv.innerText = "圖片辨識失敗，請確保圖片中有清晰的 QR Code";
+            resultDiv.style.color = "red";
+          });
+      }
+    </script>
+  </body>
+</html>
